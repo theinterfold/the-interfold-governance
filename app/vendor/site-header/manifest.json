@@ -1,13 +1,15 @@
 {
-  "sourceSha256": "4ebbf6b934cc3e1b6d23abf3977e1420de069853efc6d78c9d512c295e4f894b",
+  "sourceSha256": "e2f4196533070b7e0b5ca619c91e9c39c9025cc08dfa9ba3b2310b68d80b1c93",
   "files": {
-    "index.js": "b3e7f0ad2743a865ba634ac04b9b53566027c7b58eadf57c90c5970523a63835",
+    "index.js": "d077e15ed4a1422ab1cd5e079552b08acfef081f4f6a6b91de88ae26f22b778f",
     "motion.js": "43582eb3a870b42388d476cb587d07d9e58d371c32cc4e49a52308ea2d000a9b",
-    "styles.css": "b88651a884dde4d09627ffa6fc45a0837a37b3033f2d53f1946644a3d49740df",
-    "index.d.ts": "6485cae9f3a87e725b6fad535bd2eb963371eb8b5ad4a11ca18f62ed589b24c0",
+    "styles.css": "e69788f402417bcfd0fc7db1b150f0f627d52e1f92ca3b5e6236edf588402c83",
+    "index.d.ts": "78bf82b8e100583b7fc86fb054c7999fc4ea98ef512bd42f57e65dfec6a6fbf6",
     "motion.d.ts": "192215509469f8b3022873d6cd0a07cbd877c13cbae079d1c170be2bcbc9c86a",
     "pageNavigation.js": "7a8aff7db31d0d1d1be8e048a89febe0f1aeeec7b21057f50480cefabd61edde",
     "pageNavigation.d.ts": "5ce76b0166d2f13308823f3839c40736c8825efce2479e19ae0ea2e185810dad",
+    "footer.css": "ecf3af15e28cdcee6b325ba32ebf599cf1a2d6160eca347e16d86d214aebcd9c",
+    "footerMotion.js": "25d48d0c2c2781d9a9fe83c91d8e13eb55175cdf9e949b94fba6c2d6689522f3",
     "package.json": "971f6aec32f17130a2e85ab4fba74eb133493400c24d4c1a92552d0c3d1d362f",
     "verify.cjs": "977ff479c969be26753967d6c47539d617b33ed60fdb783f193424edcddef200"
   },

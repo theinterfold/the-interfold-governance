@@ -6,7 +6,11 @@ in `app/vendor/site-header`. The vendored package needs no sibling repository at
 
 Update the source, then run `bun run sync:header` from Interfold-Website. Select the active Governance checkout with `--governance-root PATH`, `INTERFOLD_GOVERNANCE_ROOT`, or `governanceRoot` in the ignored `.interfold-design.local.json` (in that order). Relative paths resolve from the website root. No sibling checkout is chosen implicitly. The destination is validated and logged before writing.
 
-`bun run check:header` rebuilds in memory and compares both distributions without writing; it needs the same destination configuration. `bun run build:header` only builds the website release. Do not edit generated packages in either app.
+`bun run check:header` verifies the canonical release. Run `bun run sync:header --check` to verify the configured consumers without writing. `bun run build:header` only builds the website release. Do not edit generated packages in either app.
+
+The shared footer owns the wordmark artwork, entrance, particle interaction and both copyright positions. Set `copyrightPosition` to `above` (default) or `below`. Consumers supply their links and optional third column.
+
+To update the three local applications together, configure `dashboardRoot` alongside `governanceRoot` in `.interfold-design.local.json` and run `bun run sync:header`. The Dashboard path points at the package named `@interfold/dashboard`. You can also pass `--dashboard-root PATH`. Rebuild each consuming app after the sync. The static Dashboard Overview renders its React footer at build time and uses the same stylesheet and motion module.
 
 The block owns header height, gutters, breakpoint, wordmark outlines, symbol,
 navigation typography, action spacing and entrance/hover/menu animation.
@@ -68,25 +72,7 @@ frame. Brand and mobile menu trigger align to this frame in both consumers.
 Governance page content keeps `--site-content-width` (1052px) and
 `--site-content-gutter` (16px, 32px from 768px).
 
-`SiteFooter` owns the main website's four-column layout, wordmark and typography.
-Its default content is Legal/Follow us links and the shared `GhostSignupForm`.
-`siteUrl` resolves the default legal links; `Reveal` integrates the main website's
-existing entrance animation. `linkGroups` supplies the two columns' application-specific
-links, `copyright` supplies the baseline text, and `showUpdates={false}` omits the
-newsletter. Governance uses The Interfold, DAO Constitution, Blog and X, without Updates.
-Its navbar and footer share `--page-ground-shade` to contrast with the page body.
-The footer follows the published homepage's breakpoints: one column below 768px,
-four columns from 768px with brand, links and social links on the same top row.
-The brand and copyright start in column one; link groups occupy columns three
-and four. Wordmark size is 40/64px. Its -8/-12px hanging alignment stays on the outer
-lockup; the second line uses a 0.164em inset so the vertical stems of T and I
-share one axis. This comes from the Gramercy Regular outlines (345 and 181
-font units on a 1000-unit em), rather than unrelated pixel offsets. Do not add a separate tablet
-stack or reduce the desktop wordmark until 1024px. Omitting Updates removes only
-the newsletter slot, not the shared grid or its 412px desktop minimum height.
-Structure always comes from theinterfold.com. Aesthetic changes to header or
-footer must be global and synced to both consumers; only background colour may
-vary by site. Do not recreate or independently restyle the footer in Governance.
+`SiteFooter` places two link groups and the optional third column above a full-width wordmark. Below 768px the third column follows both link groups. The homepage supplies Legal, Follow us and the Ghost newsletter. Governance supplies Project and Follow us and uses its page shade. Dashboard supplies Learn, Project and the network details and uses its page background. The wordmark enters once when it comes into view. Hover disperses the pixels of the letters within the pointer radius. Reduced motion keeps the artwork static.
 
 `INTERFOLD_OUTLINE_RATIO` records the official symbol's straight-band thickness
 relative to its viewBox. `INTERFOLD_SYMBOL_ASPECT_RATIO` and the shared responsive
@@ -105,8 +91,7 @@ reveal sequencer. It uses the existing Framer Motion runtime (also re-exported b
 `motion/react`): 16px upward travel, 600ms duration, cubic-bezier(.22, 1, .36, 1),
 with 140ms between blocks in document order. The main site's existing component
 imports re-export this implementation; `LineRevealAuto` joins the same queue.
-Governance uses it for page introductions, section headings, panels and the
-footer's `Reveal` slot. `as` preserves each element's semantics and layout;
+Governance uses it for page introductions, section headings and panels. `as` preserves each element's semantics and layout;
 `amount="some"` lets a tall panel reveal as soon as it enters the viewport.
 Entrances run once per mount, without replaying on data or filter changes.
 Reduced motion and keyboard focus reveal content immediately. Queued entrances
