@@ -94,7 +94,7 @@ function useHeaderLayout(explicit) {
 }
 
 // packages/site-header/src/index.tsx
-import { useRef as useRef3, useState as useState2 } from "react";
+import { useRef as useRef4, useState as useState2 } from "react";
 
 // packages/site-header/src/entranceRuntime.ts
 function installHeaderEntranceRuntime() {
@@ -362,6 +362,9 @@ function SiteHeaderMenuButton({ open, onOpenChange, variant = "responsive", clas
     ]
   });
 }
+// packages/site-header/src/footer.tsx
+import { useEffect as useEffect3, useRef as useRef2 } from "react";
+
 // packages/site-header/src/signup.tsx
 import { useEffect as useEffect2, useRef } from "react";
 import { jsx as jsx4, jsxs as jsxs4 } from "react/jsx-runtime";
@@ -400,7 +403,7 @@ var GHOST_FRAME_COLOR_STYLES = `
     color: ${GHOST_FORM_BUTTON_TEXT} !important;
   }
 `;
-function GhostSignupForm({ className = "" }) {
+function GhostSignupForm({ className = "", label = "Updates" }) {
   const embedRef = useRef(null);
   useEffect2(() => {
     const mount = embedRef.current;
@@ -493,7 +496,7 @@ function GhostSignupForm({ className = "" }) {
     children: [
       /* @__PURE__ */ jsx4("p", {
         className: "site-footer-label interfold-ghost-signup__label",
-        children: "Updates"
+        children: label
       }),
       /* @__PURE__ */ jsx4("div", {
         className: "interfold-ghost-signup__embed",
@@ -504,110 +507,493 @@ function GhostSignupForm({ className = "" }) {
   });
 }
 
-// packages/site-header/src/footer.tsx
+// packages/site-header/src/footerMotion.js
+function mountFooterMotion(footer) {
+  const brand = footer.querySelector(".footer-a__brand");
+  const svg = brand.querySelector("svg");
+  const listeners = new AbortController;
+  const options = { signal: listeners.signal };
+  const canAnimate = matchMedia("(any-hover: hover) and (prefers-reduced-motion: no-preference)");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  canvas.style.cssText = "position:absolute;pointer-events:none;display:none";
+  const paths = [...svg.querySelectorAll("path")].map((path) => ({
+    shape: new Path2D(path.getAttribute("d")),
+    fill: path.getAttribute("fill")
+  }));
+  const box = svg.viewBox.baseVal;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (context)
+    brand.append(canvas);
+  let width, height, density, left, top, original, image, output;
+  let grains = [], pointer, frame = 0, lastTime = 0, phase = 0;
+  let entrance = [];
+  function prepare(rect) {
+    if (!context || !rect.width || !rect.height)
+      return false;
+    const ratio = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
+    if (original && width === rect.width && height === rect.height && density === ratio)
+      return true;
+    width = rect.width;
+    height = rect.height;
+    density = ratio;
+    const gutter = Math.max(0, Math.min(24, Math.floor(rect.left), Math.floor(document.documentElement.clientWidth - rect.right)));
+    left = Math.round(gutter * ratio);
+    top = Math.round(44 * ratio);
+    const bottom = Math.max(0, Math.min(32, brand.parentElement.getBoundingClientRect().bottom - rect.bottom));
+    canvas.width = Math.ceil(width * ratio) + 2 * left;
+    canvas.height = Math.ceil((height + bottom) * ratio) + top;
+    canvas.style.left = -left / ratio + "px";
+    canvas.style.top = -top / ratio + "px";
+    canvas.style.width = canvas.width / ratio + "px";
+    canvas.style.height = canvas.height / ratio + "px";
+    const scaleX = width * ratio / box.width, scaleY = height * ratio / box.height;
+    context.setTransform(scaleX, 0, 0, scaleY, left - box.x * scaleX, top - box.y * scaleY);
+    for (const path of paths) {
+      context.fillStyle = path.fill;
+      context.fill(path.shape);
+    }
+    context.resetTransform();
+    image = context.getImageData(0, 0, canvas.width, canvas.height);
+    output = new Uint32Array(image.data.buffer);
+    original = output.slice();
+    const spacing = Math.max(2.2, Math.min(3.4, width / 425)) * ratio;
+    const cols = Math.ceil(canvas.width / spacing), rows = Math.ceil(canvas.height / spacing);
+    let seed = 41;
+    function random() {
+      seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
+      return seed / 4294967296;
+    }
+    const cells = Array.from({ length: cols * rows }, (_, i) => ({
+      x: (i % cols + 0.08 + 0.84 * random()) * spacing,
+      y: (Math.floor(i / cols) + 0.08 + 0.84 * random()) * spacing,
+      grain: null
+    }));
+    grains = [];
+    for (let y = top;y < top + Math.ceil(height * ratio); y++) {
+      for (let x = left;x < left + Math.ceil(width * ratio); x++) {
+        const index = y * canvas.width + x;
+        const coverage = image.data[index * 4 + 3] / 255;
+        if (!coverage)
+          continue;
+        const gx = Math.floor(x / spacing), gy = Math.floor(y / spacing);
+        let nearest, best = Infinity;
+        for (let cy = Math.max(0, gy - 1);cy <= Math.min(rows - 1, gy + 1); cy++) {
+          for (let cx = Math.max(0, gx - 1);cx <= Math.min(cols - 1, gx + 1); cx++) {
+            const cell = cells[cy * cols + cx];
+            const distance = (x - cell.x) ** 2 + (y - cell.y) ** 2;
+            if (distance < best) {
+              best = distance;
+              nearest = cell;
+            }
+          }
+        }
+        let grain = nearest.grain;
+        if (!grain) {
+          grain = {
+            x: (nearest.x - left) / ratio,
+            y: (nearest.y - top) / ratio,
+            pixels: [],
+            area: 0,
+            centerX: 0,
+            centerY: 0,
+            dx: 0,
+            dy: 0,
+            speed: 0.55 + random() * 0.95,
+            angle: random() * Math.PI * 2,
+            release: random(),
+            travel: random() ** 1.6,
+            phase: random() * Math.PI * 2
+          };
+          nearest.grain = grain;
+          grains.push(grain);
+        }
+        grain.pixels.push(index);
+        grain.area += coverage;
+        grain.centerX += (x + 0.5) * coverage;
+        grain.centerY += (y + 0.5) * coverage;
+      }
+    }
+    for (const grain of grains) {
+      grain.centerX /= grain.area;
+      grain.centerY /= grain.area;
+      grain.radius = Math.sqrt(grain.area / Math.PI);
+    }
+    return true;
+  }
+  function reset() {
+    frame = lastTime = 0;
+    pointer = null;
+    for (const g of grains)
+      g.dx = g.dy = 0;
+    canvas.style.display = "none";
+    svg.style.opacity = "";
+  }
+  function draw(time) {
+    const rect = svg.getBoundingClientRect();
+    if (reducedMotion.matches || document.hidden || !brand.isConnected || !prepare(rect))
+      return reset();
+    const dt = Math.min(48, time - (lastTime || time - 16));
+    lastTime = time;
+    phase += dt * 0.001;
+    const x = pointer ? pointer.x - rect.left : -1;
+    const y = pointer ? pointer.y - rect.top : -1;
+    const reach = fieldRadius(height);
+    let affected = false;
+    const moving = [];
+    output.set(original);
+    for (const g of grains) {
+      let targetX = 0, targetY = 0;
+      if (pointer) {
+        const dx = g.x - x, dy = g.y - y;
+        const proximity = 1 - Math.hypot(dx, dy) / reach;
+        if (proximity > g.release * 0.62) {
+          affected = true;
+          const lift = Math.min(1, (proximity - g.release * 0.62) * 2.4);
+          const outward = Math.atan2(dy, dx);
+          const angle = g.angle + 0.4 * Math.sin(phase * 1.8 + g.phase);
+          const travel = reach * (0.07 + 0.6 * g.travel) * lift;
+          targetX = travel * (0.65 * Math.cos(angle) + 0.35 * Math.cos(outward));
+          targetY = travel * (0.55 * Math.sin(angle) + 0.25 * Math.sin(outward) - 0.65);
+        }
+      }
+      const follow = 1 - Math.exp(-dt * g.speed / (targetX || targetY ? 130 : 105));
+      g.dx += (targetX - g.dx) * follow;
+      g.dy += (targetY - g.dy) * follow;
+      const shiftX = Math.round(g.dx * density);
+      const shiftY = Math.round(g.dy * density);
+      if (!shiftX && !shiftY)
+        continue;
+      for (const index of g.pixels)
+        output[index] = 0;
+      moving.push(g);
+    }
+    if (!moving.length && !affected)
+      return reset();
+    context.putImageData(image, 0, 0);
+    context.beginPath();
+    for (const grain of moving) {
+      const cx = grain.centerX + grain.dx * density;
+      const cy = grain.centerY + grain.dy * density;
+      context.moveTo(cx + grain.radius, cy);
+      context.arc(cx, cy, grain.radius, 0, Math.PI * 2);
+    }
+    context.fillStyle = paths[0].fill;
+    context.fill();
+    canvas.style.display = "block";
+    svg.style.opacity = "0";
+    frame = requestAnimationFrame(draw);
+  }
+  function fieldRadius(letterHeight) {
+    return Math.max(52, Math.min(155, letterHeight * 0.82));
+  }
+  function track(event) {
+    if (!canAnimate.matches || event.pointerType === "touch")
+      return;
+    const rect = svg.getBoundingClientRect();
+    const reach = fieldRadius(rect.height);
+    if (event.clientX < rect.left - reach || event.clientX > rect.right + reach || event.clientY < rect.top - reach || event.clientY > rect.bottom + reach) {
+      pointer = null;
+      return;
+    }
+    pointer = { x: event.clientX, y: event.clientY };
+    if (!frame && !entrance.length && !svg.hasAttribute("data-awaiting-entry"))
+      frame = requestAnimationFrame(draw);
+  }
+  footer.addEventListener("pointerenter", track, options);
+  footer.addEventListener("pointermove", track, options);
+  for (const type of ["pointerleave", "pointercancel"]) {
+    footer.addEventListener(type, () => {
+      pointer = null;
+    }, options);
+  }
+  const keyframes = Array.from({ length: 33 }, (_, i) => {
+    const progress = i / 32;
+    const alpha = Math.min(1, Math.max(0, (progress - 0.015) / 0.66));
+    return {
+      offset: progress,
+      transform: "translateY(" + 28 * (1 - progress) + "px)",
+      opacity: alpha * alpha * (3 - 2 * alpha)
+    };
+  });
+  function stopEntrance() {
+    entrance.forEach((animation) => animation.cancel());
+    entrance = [];
+  }
+  function playEntrance() {
+    stopEntrance();
+    svg.removeAttribute("data-awaiting-entry");
+    if (reducedMotion.matches)
+      return;
+    if (frame) {
+      cancelAnimationFrame(frame);
+      reset();
+    }
+    const glyphs = [...svg.querySelectorAll("path")].sort((a, b) => a.getBBox().x - b.getBBox().x);
+    const letterInterval = 45;
+    const wordInterval = 70;
+    entrance = glyphs.map((glyph, i) => glyph.animate(keyframes, {
+      duration: 880,
+      delay: i * letterInterval + (i >= 2 ? wordInterval - letterInterval : 0),
+      easing: "cubic-bezier(.30,0,.16,1)",
+      fill: "backwards"
+    }));
+    entrance[entrance.length - 1].onfinish = () => {
+      entrance = [];
+      if (pointer && !frame)
+        frame = requestAnimationFrame(draw);
+    };
+  }
+  const warmup = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting && canAnimate.matches && prepare(svg.getBoundingClientRect())) {
+        warmup.disconnect();
+      }
+    }
+  }, { rootMargin: "640px 0px" });
+  warmup.observe(svg);
+  const arrival = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting && entry.boundingClientRect.height) {
+      if (svg.hasAttribute("data-awaiting-entry"))
+        playEntrance();
+    } else {
+      stopEntrance();
+      if (frame) {
+        cancelAnimationFrame(frame);
+        reset();
+      }
+    }
+  }, { threshold: 0 });
+  svg.setAttribute("data-awaiting-entry", "");
+  arrival.observe(svg);
+  const groups = [...footer.querySelectorAll(".footer-a__top > *, .footer-a__copyright")];
+  function reveal(group, delay) {
+    if (reducedMotion.matches || group.matches(":focus-within"))
+      return;
+    group.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" });
+  }
+  const groupObserver = new IntersectionObserver((entries) => {
+    let delay = 0;
+    for (const entry of entries) {
+      if (!entry.isIntersecting || !entry.boundingClientRect.height)
+        continue;
+      groupObserver.unobserve(entry.target);
+      reveal(entry.target, delay);
+      delay += 140;
+    }
+  }, { threshold: 0.12 });
+  groups.forEach((group) => groupObserver.observe(group));
+  const stopGroup = (group) => group.getAnimations().forEach((animation) => animation.cancel());
+  footer.addEventListener("focusin", (event) => {
+    groups.filter((group) => group.contains(event.target)).forEach(stopGroup);
+  }, options);
+  footer.addEventListener("interfold-footer-replay", () => {
+    groupObserver.disconnect();
+    groups.forEach((group, i) => {
+      stopGroup(group);
+      reveal(group, i * 140);
+    });
+    playEntrance();
+  }, options);
+  reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches) {
+      stopEntrance();
+      groups.forEach(stopGroup);
+      cancelAnimationFrame(frame);
+      reset();
+    }
+  }, options);
+  footer.dataset.motionReady = "";
+  return () => {
+    listeners.abort();
+    warmup.disconnect();
+    arrival.disconnect();
+    groupObserver.disconnect();
+    groups.forEach(stopGroup);
+    stopEntrance();
+    cancelAnimationFrame(frame);
+    reset();
+    canvas.remove();
+    svg.removeAttribute("data-awaiting-entry");
+    delete footer.dataset.motionReady;
+  };
+}
+
+// packages/site-header/src/footerWordmark.tsx
 import { jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
-function StaticReveal({ children, className }) {
-  return /* @__PURE__ */ jsx5("div", {
-    className,
-    children
+function FooterWordmark() {
+  return /* @__PURE__ */ jsxs5("svg", {
+    role: "img",
+    "aria-label": "The Interfold",
+    focusable: "false",
+    width: "1000",
+    height: "144",
+    viewBox: "0 0 1000 144",
+    fill: "none",
+    xmlns: "http://www.w3.org/2000/svg",
+    children: [
+      /* @__PURE__ */ jsx5("path", {
+        d: "M941.049 142.839C920.853 142.839 905.023 126.282 905.023 101.355C905.023 73.881 925.402 54.4126 950.51 54.4126C958.152 54.4126 965.248 56.2321 970.343 58.9613V24.0274C970.343 17.4773 967.068 15.2939 955.059 17.4773V10.1994L985.99 2.01172V121.187C985.99 126.828 989.265 129.739 1000 127.738V134.106L970.889 143.203V125.554C964.52 135.743 953.604 142.839 941.049 142.839ZM920.671 97.1703C920.671 116.093 932.316 130.103 947.963 130.103C957.97 130.103 966.158 124.462 970.343 116.457V80.795C970.343 68.7865 961.427 62.6003 950.51 62.6003C932.861 62.6003 920.671 77.52 920.671 97.1703Z",
+        fill: "#3a5e3c"
+      }),
+      /* @__PURE__ */ jsx5("path", {
+        d: "M856.032 140.656V132.468H869.678V24.0274C869.678 17.4773 866.403 15.2939 854.395 17.4773V10.1994L885.326 2.01172V132.468H898.972V140.656H856.032Z",
+        fill: "#3a5e3c"
+      }),
+      /* @__PURE__ */ jsx5("path", {
+        d: "M807.652 142.837C784.362 142.837 765.258 125.734 765.258 98.4415C765.258 71.1493 784.362 54.4102 807.652 54.4102C830.941 54.4102 850.046 71.1493 850.046 98.4415C850.046 125.734 830.941 142.837 807.652 142.837ZM807.652 134.467C822.753 134.467 833.306 120.457 833.306 98.4415C833.306 76.4258 822.753 62.7797 807.652 62.7797C792.55 62.7797 781.997 76.4258 781.997 98.4415C781.997 120.457 792.55 134.467 807.652 134.467Z",
+        fill: "#3a5e3c"
+      }),
+      /* @__PURE__ */ jsx5("path", {
+        d: "M704.534 140.645V132.458H720.182V66.5928H703.988V56.5857H720.182V46.0327C720.182 18.0128 741.834 0 766.76 0C769.308 0 771.673 0.181956 773.856 0.545847V17.285C767.488 14.01 761.12 12.5544 755.48 12.5544C742.743 12.5544 735.829 20.3781 735.829 35.1159V56.5857H761.666L758.937 66.5928H735.829V132.458H752.205V140.645H704.534Z",
+        fill: "#3a5e3c"
+      }),
+      /* @__PURE__ */ jsx5("path", {
+        d: "M636.232 140.655V132.468H649.332V75.336C649.332 69.6956 646.057 66.7844 635.504 68.7859V62.4177L664.434 53.3203V78.2471C668.073 66.4205 680.081 53.6842 697.912 54.0481V71.879C696.093 71.3331 693.545 70.9692 690.634 70.9692C679.353 70.9692 669.71 76.4277 664.979 86.6167V132.468H683.356V140.655H636.232Z",
+        fill: "#3a5e3c"
+      }),
+      /* @__PURE__ */ jsx5("path", {
+        d: "M590.148 142.837C569.042 142.837 552.121 127.007 552.121 100.989C552.121 73.5147 569.588 54.4102 593.059 54.4102C611.982 54.4102 626.538 66.6007 626.72 90.7997L566.495 90.4358C566.313 91.8914 566.313 92.983 566.313 94.4386C566.313 112.451 576.684 128.463 594.697 128.463C604.704 128.463 614.711 122.822 618.714 113.725H626.538C620.897 133.375 606.706 142.837 590.148 142.837ZM567.587 83.3398L609.071 82.794C608.525 70.4215 602.157 62.9617 591.058 62.9617C579.959 62.9617 570.862 70.6035 567.587 83.3398Z",
+        fill: "#3a5e3c"
+      }),
+      /* @__PURE__ */ jsx5("path", {
+        d: "M522.383 142.83C511.102 142.83 503.097 136.644 503.097 124.09V66.5941H485.266V56.587H503.097V34.7532L518.562 28.2031V56.587H544.945L542.033 66.5941H518.562V120.814C518.562 127.183 521.837 130.276 527.114 130.276C532.026 130.276 537.303 126.819 539.304 120.996H546.764C542.943 136.462 533.482 142.83 522.383 142.83Z",
+        fill: "#3a5e3c"
+      }),
+      /* @__PURE__ */ jsx5("path", {
+        d: "M443.436 140.655V132.468H456.718V83.5236C456.718 72.4248 449.986 66.0566 439.979 66.0566C431.246 66.0566 421.966 70.6053 417.054 79.7027V132.468H430.336V140.655H388.306V132.468H401.406V75.336C401.406 70.2414 398.131 67.3303 387.578 69.3317V62.4177L417.054 53.3203V70.2414C423.058 61.1441 434.703 54.412 446.347 54.412C461.631 54.412 472.366 64.2372 472.366 80.9763V132.468H485.284V140.655H443.436Z",
+        fill: "#3a5e3c"
+      }),
+      /* @__PURE__ */ jsx5("path", {
+        d: "M327.48 140.656V131.559H344.22V22.3904H327.48V13.293H377.698V22.3904H360.959V131.559H377.698V140.656H327.48Z",
+        fill: "#3a5e3c"
+      }),
+      /* @__PURE__ */ jsx5("path", {
+        d: "M246.527 142.837C225.421 142.837 208.5 127.007 208.5 100.989C208.5 73.5147 225.967 54.4102 249.438 54.4102C268.361 54.4102 282.917 66.6007 283.099 90.7997L222.874 90.4358C222.692 91.8914 222.692 92.983 222.692 94.4386C222.692 112.451 233.063 128.463 251.076 128.463C261.083 128.463 271.09 122.822 275.093 113.725H282.917C277.276 133.375 263.084 142.837 246.527 142.837ZM223.966 83.3398L265.45 82.794C264.904 70.4215 258.536 62.9617 247.437 62.9617C236.338 62.9617 227.241 70.6035 223.966 83.3398Z",
+        fill: "#3a5e3c"
+      }),
+      /* @__PURE__ */ jsx5("path", {
+        d: "M26.2005 140.643V131.546H48.2163V22.3775H36.0257C14.3739 22.3775 8.00572 31.111 8.00572 50.3975H0V13.2802H106.44L134.642 5.82031V70.2298C140.646 61.1324 152.291 54.4003 163.935 54.4003C179.219 54.4003 189.954 64.2255 189.954 80.9647V132.456H202.872V140.643H161.024V132.456H174.306V83.5119C174.306 72.4131 167.574 66.045 157.567 66.045C148.834 66.045 139.554 70.5937 134.642 79.691V132.456H147.924V140.643H105.712V132.456H118.994V22.3775H64.9555V131.546H87.1531V140.643H26.2005Z",
+        fill: "#3a5e3c"
+      })
+    ]
+  });
+}
+
+// packages/site-header/src/footer.tsx
+import { jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
+function LinkGroup({ group }) {
+  return /* @__PURE__ */ jsxs6("div", {
+    className: "site-footer-group",
+    children: [
+      /* @__PURE__ */ jsx6("p", {
+        className: "site-footer-label",
+        children: group.title
+      }),
+      /* @__PURE__ */ jsx6("div", {
+        className: "site-footer-links",
+        children: group.links.map((link) => /* @__PURE__ */ jsx6("a", {
+          href: link.href,
+          target: link.target,
+          rel: link.target === "_blank" ? "noopener noreferrer" : undefined,
+          children: link.label
+        }, link.href))
+      })
+    ]
   });
 }
 function SiteFooter({
-  siteUrl = "",
+  siteUrl = "https://theinterfold.com",
   background = "#d9fce8",
   linkGroups,
+  productGroup,
   showUpdates = true,
+  description,
   copyright = "All Rights Reserved © 2026",
-  Reveal = StaticReveal
+  copyrightPosition = "above",
+  aside
 }) {
   const origin = siteUrl.replace(/\/$/, "");
   const groups = linkGroups ?? [
-    {
-      title: "Legal",
-      links: [
-        { label: "Privacy", href: `${origin}/privacy` },
-        { label: "Terms & Conditions", href: `${origin}/terms` }
-      ]
-    },
-    {
-      title: "Follow us",
-      links: [
-        { label: "Telegram", href: "https://t.me/enclave_e3" },
-        { label: "Github", href: "https://github.com/theinterfold/interfold" },
-        { label: "X", href: "https://x.com/theinterfold" }
-      ]
-    }
+    { title: "The Interfold", links: [
+      { label: "Main site", href: origin + "/" },
+      { label: "Governance", href: "https://governance.theinterfold.com/" },
+      { label: "Dashboard", href: "https://dashboard.theinterfold.com/" }
+    ] },
+    { title: "Resources", links: [
+      { label: "Documentation", href: "https://docs.theinterfold.com/" },
+      { label: "GitHub", href: "https://github.com/theinterfold/interfold" },
+      { label: "Blog", href: "https://blog.theinterfold.com/" }
+    ] }
   ];
-  return /* @__PURE__ */ jsx5("footer", {
+  const directoryGroups = [
+    ...groups,
+    { title: "Legal", links: [
+      { label: "Privacy", href: origin + "/privacy" },
+      { label: "Terms & Conditions", href: origin + "/terms" }
+    ] },
+    { title: "Community", links: [
+      { label: "Telegram", href: "https://t.me/enclave_e3" },
+      { label: "X", href: "https://x.com/theinterfold" }
+    ] }
+  ];
+  const product = productGroup ? /* @__PURE__ */ jsx6(LinkGroup, {
+    group: productGroup
+  }) : aside ?? (showUpdates && /* @__PURE__ */ jsx6(GhostSignupForm, {
+    label: "Newsletter"
+  }));
+  const footerRef = useRef2(null);
+  useEffect3(() => {
+    if (footerRef.current)
+      return mountFooterMotion(footerRef.current);
+  }, []);
+  const rights = /* @__PURE__ */ jsxs6("div", {
+    className: "footer-a__copyright",
+    children: [
+      description && /* @__PURE__ */ jsx6("p", {
+        className: "site-footer-label footer-a__description",
+        children: description
+      }),
+      /* @__PURE__ */ jsx6("p", {
+        className: "site-footer-label",
+        children: copyright
+      })
+    ]
+  });
+  return /* @__PURE__ */ jsx6("footer", {
+    ref: footerRef,
     id: "site-footer",
-    className: "site-footer",
+    className: "site-footer footer-a",
+    "data-copyright": copyrightPosition,
     style: { backgroundColor: background },
-    children: /* @__PURE__ */ jsxs5("div", {
-      className: "site-footer-grid",
+    children: /* @__PURE__ */ jsxs6("div", {
+      className: "footer-a__frame",
       children: [
-        /* @__PURE__ */ jsx5("div", {
-          className: "site-footer-brand",
-          children: /* @__PURE__ */ jsx5(Reveal, {
-            children: /* @__PURE__ */ jsxs5("p", {
-              className: "site-footer-wordmark",
-              children: [
-                /* @__PURE__ */ jsx5("span", {
-                  children: "The"
-                }),
-                /* @__PURE__ */ jsx5("span", {
-                  children: "Interfold"
-                })
-              ]
-            })
-          })
-        }),
-        groups.map((group, index) => /* @__PURE__ */ jsxs5("div", {
-          className: `${index === 0 ? "site-footer-legal" : "site-footer-social"} site-footer-group`,
+        /* @__PURE__ */ jsxs6("div", {
+          className: "footer-a__top",
           children: [
-            /* @__PURE__ */ jsx5(Reveal, {
-              delay: 0.1,
-              children: /* @__PURE__ */ jsx5("p", {
-                className: "site-footer-label",
-                children: group.title
-              })
-            }),
-            /* @__PURE__ */ jsx5("div", {
-              className: "site-footer-links",
-              children: group.links.map((link, linkIndex) => /* @__PURE__ */ jsx5(Reveal, {
-                delay: (linkIndex + 2) / 10,
-                children: /* @__PURE__ */ jsx5("a", {
-                  href: link.href,
-                  children: link.label
-                })
-              }, link.href))
+            directoryGroups.map((group) => /* @__PURE__ */ jsx6(LinkGroup, {
+              group
+            }, group.title)),
+            product && /* @__PURE__ */ jsx6("div", {
+              className: "footer-a__aside",
+              children: product
             })
           ]
-        }, index)),
-        showUpdates && /* @__PURE__ */ jsx5("div", {
-          className: "interfold-footer-baseline-item interfold-footer-signup",
-          children: /* @__PURE__ */ jsx5(Reveal, {
-            delay: 0.5,
-            children: /* @__PURE__ */ jsx5(GhostSignupForm, {
-              className: "interfold-footer-signup-form"
-            })
-          })
         }),
-        /* @__PURE__ */ jsx5("div", {
-          className: "interfold-footer-baseline-item site-footer-copyright",
-          children: /* @__PURE__ */ jsx5(Reveal, {
-            delay: 0.7,
-            children: /* @__PURE__ */ jsx5("p", {
-              className: "site-footer-label",
-              children: copyright
-            })
-          })
-        })
+        copyrightPosition === "above" && rights,
+        /* @__PURE__ */ jsx6("div", {
+          className: "footer-a__brand",
+          children: /* @__PURE__ */ jsx6(FooterWordmark, {})
+        }),
+        copyrightPosition === "below" && rights
       ]
     })
   });
 }
 // packages/site-header/src/chevron.tsx
-import { jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
+import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
 function BendingChevron({
   open,
   width = 10,
@@ -615,7 +1001,7 @@ function BendingChevron({
   className = "",
   style
 }) {
-  return /* @__PURE__ */ jsxs6("span", {
+  return /* @__PURE__ */ jsxs7("span", {
     "aria-hidden": "true",
     className: `interfold-chevron ${className}`,
     "data-open": open,
@@ -625,20 +1011,20 @@ function BendingChevron({
       ...style
     },
     children: [
-      /* @__PURE__ */ jsx6("span", {
+      /* @__PURE__ */ jsx7("span", {
         className: "interfold-chevron-arm interfold-chevron-left"
       }),
-      /* @__PURE__ */ jsx6("span", {
+      /* @__PURE__ */ jsx7("span", {
         className: "interfold-chevron-arm interfold-chevron-right"
       })
     ]
   });
 }
 // packages/site-header/src/mobileMenu.ts
-import { useEffect as useEffect3, useRef as useRef2 } from "react";
+import { useEffect as useEffect4, useRef as useRef3 } from "react";
 function useMobileMenuBehavior(open, onOpenChange) {
-  const dialogRef = useRef2(null);
-  useEffect3(() => {
+  const dialogRef = useRef3(null);
+  useEffect4(() => {
     if (!open)
       return;
     const previousFocus = document.activeElement;
@@ -711,7 +1097,7 @@ function useMobileMenuBehavior(open, onOpenChange) {
 }
 
 // packages/site-header/src/index.tsx
-import { jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
+import { jsx as jsx8, jsxs as jsxs8 } from "react/jsx-runtime";
 function SiteHeaderChrome({
   variant = "responsive",
   layout,
@@ -727,7 +1113,7 @@ function SiteHeaderChrome({
   ...props
 }) {
   const selectedLayout = useHeaderLayout(layout);
-  const headerRef = useRef3(null);
+  const headerRef = useRef4(null);
   const [ready, setReady] = useState2(false);
   const [entrance, setEntrance] = useState2(0);
   useBeforePaint(() => {
@@ -744,7 +1130,7 @@ function SiteHeaderChrome({
       runtime.release(header);
     };
   }, [variant]);
-  return /* @__PURE__ */ jsx7("header", {
+  return /* @__PURE__ */ jsx8("header", {
     ...props,
     ref: headerRef,
     suppressHydrationWarning: true,
@@ -754,41 +1140,41 @@ function SiteHeaderChrome({
     "data-variant": variant,
     "data-layout": selectedLayout,
     "data-extended-brand": extendedBrand || undefined,
-    children: /* @__PURE__ */ jsxs7("div", {
+    children: /* @__PURE__ */ jsxs8("div", {
       className: "site-header-grid",
       children: [
-        /* @__PURE__ */ jsxs7("div", {
+        /* @__PURE__ */ jsxs8("div", {
           className: selectedLayout === "current" ? "site-header-identity" : "site-header-lockup",
           children: [
-            /* @__PURE__ */ jsx7("div", {
+            /* @__PURE__ */ jsx8("div", {
               className: "site-header-symbol-slot",
-              children: /* @__PURE__ */ jsx7(HomeLink, {
+              children: /* @__PURE__ */ jsx8(HomeLink, {
                 ...symbolLinkProps,
                 href: homeHref,
                 "aria-hidden": "true",
                 tabIndex: -1,
                 className: "site-header-symbol",
-                children: /* @__PURE__ */ jsx7(InterfoldSymbol, {
+                children: /* @__PURE__ */ jsx8(InterfoldSymbol, {
                   animated: true,
                   lockup: true
                 })
               })
             }),
-            /* @__PURE__ */ jsx7("div", {
+            /* @__PURE__ */ jsx8("div", {
               className: "site-header-brand-slot",
-              children: /* @__PURE__ */ jsx7(HomeLink, {
+              children: /* @__PURE__ */ jsx8(HomeLink, {
                 ...brandLinkProps,
                 href: homeHref,
                 "aria-label": governance ? "The Interfold Governance home" : "The Interfold home",
                 className: "site-header-brand",
-                children: /* @__PURE__ */ jsx7(HeaderWordmark, {
+                children: /* @__PURE__ */ jsx8(HeaderWordmark, {
                   governance
                 })
               })
             })
           ]
         }),
-        navigation && /* @__PURE__ */ jsx7("nav", {
+        navigation && /* @__PURE__ */ jsx8("nav", {
           "aria-label": navigationLabel,
           className: "site-header-navigation",
           children: navigation
