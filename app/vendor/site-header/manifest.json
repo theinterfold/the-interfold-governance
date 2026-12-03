@@ -1,9 +1,9 @@
 {
-  "sourceSha256": "58f46ce70b2300040525467ddab6aa5349e39de20821a4ef78fc7caefc5fc609",
+  "sourceSha256": "e2f4196533070b7e0b5ca619c91e9c39c9025cc08dfa9ba3b2310b68d80b1c93",
   "files": {
     "index.js": "d077e15ed4a1422ab1cd5e079552b08acfef081f4f6a6b91de88ae26f22b778f",
     "motion.js": "43582eb3a870b42388d476cb587d07d9e58d371c32cc4e49a52308ea2d000a9b",
-    "styles.css": "a9cbeb43b827aeb3f277b2b5f0007bfc19e4391f12871341c2c47a5431226683",
+    "styles.css": "e69788f402417bcfd0fc7db1b150f0f627d52e1f92ca3b5e6236edf588402c83",
     "index.d.ts": "78bf82b8e100583b7fc86fb054c7999fc4ea98ef512bd42f57e65dfec6a6fbf6",
     "motion.d.ts": "192215509469f8b3022873d6cd0a07cbd877c13cbae079d1c170be2bcbc9c86a",
     "pageNavigation.js": "7a8aff7db31d0d1d1be8e048a89febe0f1aeeec7b21057f50480cefabd61edde",
