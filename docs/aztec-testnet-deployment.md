@@ -45,20 +45,32 @@ Sepolia (11155111), Interfold v0.20.0 `0x5611c8aa517FE57D05229Ff94eA37E88b1b8FDD
 
 | Contract | Address |
 | --- | --- |
-| `CRISPAztecVotesProgram` (Sepolia, block 12220048) | `0xb42772d7b79901d7269202d9b5F366E4dC0F7275` |
-| `CrispAztecVotes` (Aztec, block 71607) | `0x28fe29ac3e8a082e115c81a77e0593a990c33403890f868d6750b1a54e8aa620` |
+| `CRISPAztecVotesProgram` (Sepolia, block 12268632) | `0x6395e7646664255dB0d22885bB2f7f1D564cb977` |
+| `CrispAztecVotes` (Aztec, block 98985) | `0x2370c0af8f2381594ae4fed229fa41a5474ed97cc5c7e790870f30facf626a6d` |
 | BondedVotes (voting token) | `0x9e32510C3249Bb0EfBC363929ED7278406a6e8B4` |
-| DAO | `0x2ddc10290453AA5F77C2aBa8438Cf0373bEdd5D9` |
-| CRISP plugin (private body) | `0xd909313Cec8CA36A71d31cDcbBC9c347afb40AD9` |
-| TokenVoting plugin (public body) | `0x498bbaf963a888E9CE981A406ce15CD1b4537e1E` |
-| SPP, private process | `0x5ca84D70b728564624591251C21E52CC1b6559fc` |
-| SPP, public process | `0xcB07a1682015541A5Ba1b0148732d7da6E3eF2EC` |
-| `VotingFaucet` | `0x2D91A520b40D5799EA7Ea2A9849034CB1AE99BC7` |
+| DAO | `0xBd845cC7D823D6f62197B3Af38224Faf02B9f186` |
+| CRISP plugin (private body) | `0x6aC4425d7B90209110a0f7a1f4b073F55ac1991E` |
+| TokenVoting plugin (public body) | `0x60C9B6f731b089d457a0B4Ea6bb6E192E09D4418` |
+| SPP, private process | `0x3cFD800693d4BCAF72Fd31AB17eBaF3fFFfC84C2` |
+| SPP, public process | `0x4f8D50df653E19cCE2A9f41E6c95Dd72eBbCf954` |
+| `VotingFaucet` | `0x5314B8546363B37225046D19F38955470cd8c413` |
 
-Plugin deployment block 12220059. The CRISP server for this program is served at
+Plugin deployment block 12268678. The CRISP server for this program is served at
 `https://private-crisp.theinterfold.com/aztec-gov` (infra `playbooks/crisp-aztec-gov.yml`). On Sepolia, `forge script` needs
-`--with-gas-price 2000000 --priority-gas-price 1000000 --gas-estimate-multiplier 500`: 900 pushes the `CrispVoting` deployment
-past the block gas limit.
+`--gas-estimate-multiplier 450`: 900 pushes the `CrispVoting` deployment past the block gas limit (200 M).
+
+### Avail data availability (2026-12-04)
+
+The program, the Aztec contract, the DAO and the faucet above replace the deployment of 2026-11-27 (DAO `0x2ddc…5D9`,
+program `0xb427…7275`, faucet `0x2D91…9BC7`, `CrispAztecVotes` `0x28fe…a620`, plugins and SPPs of that DAO). The program
+verifies the aggregate ciphertext with `AvailVectorXDataAvailabilityVerifier` `0x7a692d2417449FC8f232DF368564A6B0A25D0B23`
+(Sepolia bridge `0x967F7DdC4ec508462231849AE81eeaa68Ad01389`, VectorX `0xe542dB219a7e2b29C7AEaEAce242c9a2Cd528F96`), where the
+old program used the mock verifier. The verifier of a program is immutable, so this needed a new program and a new DAO.
+The new DAO has `EXECUTE_PERMISSION` on the veDAO (Multisig proposal, tx `0x9c39fcd665faca6a75430a0f199177c0218e94f425ee8e8f7ee95056395d0763`).
+The faucet holds 10,000,000 FOLD and 100,000 MockUSDC; the old faucet keeps its FOLD. App values that change:
+`NEXT_PUBLIC_DAO_ADDRESS`, `NEXT_PUBLIC_CRISP_VOTING_PLUGIN_ADDRESS`, `NEXT_PUBLIC_TOKEN_VOTING_PLUGIN_ADDRESS`,
+`NEXT_PUBLIC_SPP_PRIVATE_ADDRESS`, `NEXT_PUBLIC_SPP_PUBLIC_ADDRESS`, `NEXT_PUBLIC_PLUGIN_DEPLOYMENT_BLOCK`,
+`NEXT_PUBLIC_CRISP_PROGRAM_ADDRESS`, `NEXT_PUBLIC_AZTEC_CONTRACT_ADDRESS` and `NEXT_PUBLIC_FAUCET_ADDRESS`.
 
 ## CRISP SDK
 
