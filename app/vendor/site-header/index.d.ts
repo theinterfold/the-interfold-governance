@@ -5,7 +5,7 @@ export declare const HEADER_ENTRANCE_BOOTSTRAP: string;
 
 export interface SiteFooterLinkGroup {
   title: string;
-  links: readonly { label: string; href: string }[];
+  links: readonly { label: string; href: string; target?: "_blank" | "_self" }[];
 }
 
 export interface SiteFooterProps {
@@ -13,15 +13,19 @@ export interface SiteFooterProps {
   siteUrl?: string;
   background?: string;
   /** Content for the two shared link columns; defaults to the main site's links. */
+  productGroup?: SiteFooterLinkGroup;
   linkGroups?: readonly [SiteFooterLinkGroup, SiteFooterLinkGroup];
   /** The main site includes Updates; applications may omit the newsletter. */
   showUpdates?: boolean;
+  aside?: ReactNode;
+  description?: string;
   copyright?: string;
-  /** Application-owned entrance animation; footer layout and styles stay shared. */
+  copyrightPosition?: "above" | "below";
+  /** @deprecated The shared footer now owns its entrance animation. */
   Reveal?: ComponentType<{ children: ReactNode; delay?: number; className?: string }>;
 }
 export declare function SiteFooter(props: SiteFooterProps): React.JSX.Element;
-export declare function GhostSignupForm(props: { className?: string }): React.JSX.Element;
+export declare function GhostSignupForm(props: { className?: string; label?: string }): React.JSX.Element;
 export declare const INTERFOLD_OUTLINE_RATIO: number;
 export declare const INTERFOLD_SYMBOL_ASPECT_RATIO: number;
 
